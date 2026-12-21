@@ -6,16 +6,11 @@
 namespace {
 
 bool isWordSeparator(char c) {
-    return c == ' ' || c == '\t' || c == '\n' || c == '\r' ||
-           c == '\v' || c == '\f';
+    return c == ' ' || c == '\t' || c == '\n' || c == '\r' || c == '\v' || c == '\f';
 }
 
-std::size_t utf8CharacterLength(
-    const std::string& text,
-    std::size_t index
-) {
-    const unsigned char c =
-        static_cast<unsigned char>(text[index]);
+std::size_t utf8CharacterLength(const std::string &text, std::size_t index) {
+    const unsigned char c = static_cast<unsigned char>(text[index]);
 
     std::size_t length = 1;
 
@@ -32,8 +27,7 @@ std::size_t utf8CharacterLength(
     }
 
     for (std::size_t i = 1; i < length; ++i) {
-        const unsigned char continuation =
-            static_cast<unsigned char>(text[index + i]);
+        const unsigned char continuation = static_cast<unsigned char>(text[index + i]);
 
         if ((continuation & 0xC0) != 0x80) {
             return 1;
@@ -43,47 +37,24 @@ std::size_t utf8CharacterLength(
     return length;
 }
 
-std::size_t utf16CharacterLength(
-    const std::string& text,
-    std::size_t byteIndex
-) {
+std::size_t utf16CharacterLength(const std::string &text, std::size_t byteIndex) {
     return utf8CharacterLength(text, byteIndex) == 4 ? 2 : 1;
 }
 
-int byteOffsetToUtf16(
-    const std::string& text,
-    std::size_t byteOffset
-) {
-    int utf16Offset = 0;
-
-    for (std::size_t i = 0; i < byteOffset;) {
-        utf16Offset += static_cast<int>(
-            utf16CharacterLength(text, i)
-        );
-        i += utf8CharacterLength(text, i);
-    }
-
-    return utf16Offset;
-}
-
-char foldAsciiCase(char c){
-    if(c >= 'A' && c <= 'Z'){
+char foldAsciiCase(char c) {
+    if (c >= 'A' && c <= 'Z') {
         return static_cast<char>(c - 'A' + 'a');
     }
     return c;
 }
-bool charactersEqual(char a, char b, bool caseSensitive){
-    if(caseSensitive){
+bool charactersEqual(char a, char b, bool caseSensitive) {
+    if (caseSensitive) {
         return a == b;
     }
     return foldAsciiCase(a) == foldAsciiCase(b);
 }
-bool matchesAt(
-    const std::string& text,
-    const std::string& query,
-    std::size_t position,
-    bool caseSensitive
-) {
+bool matchesAt(const std::string &text, const std::string &query, std::size_t position,
+               bool caseSensitive) {
     if (position + query.size() > text.size()) {
         return false;
     }
@@ -91,8 +62,7 @@ bool matchesAt(
     const std::size_t end = position + query.size();
 
     if (end < text.size()) {
-        const unsigned char next =
-            static_cast<unsigned char>(text[end]);
+        const unsigned char next = static_cast<unsigned char>(text[end]);
 
         if ((next & 0xC0) == 0x80) {
             return false;
@@ -100,11 +70,7 @@ bool matchesAt(
     }
 
     for (std::size_t i = 0; i < query.size(); ++i) {
-        if (!charactersEqual(
-                text[position + i],
-                query[i],
-                caseSensitive
-            )) {
+        if (!charactersEqual(text[position + i], query[i], caseSensitive)) {
             return false;
         }
     }
@@ -112,11 +78,8 @@ bool matchesAt(
     return true;
 }
 
-std::vector<std::size_t> findByteMatches(
-    const std::string& text,
-    const std::string& query,
-    bool caseSensitive
-) {
+std::vector<std::size_t> findByteMatches(const std::string &text, const std::string &query,
+                                         bool caseSensitive) {
     std::vector<std::size_t> matches;
 
     if (query.empty() || query.size() > text.size()) {
@@ -137,37 +100,33 @@ std::vector<std::size_t> findByteMatches(
     return matches;
 }
 
-}
+} // namespace
 
-std::vector<int> TextUtils::search(
-    const std::string& text,
-    const std::string& query,
-    bool caseSensitive
-) {
+std::vector<int> TextUtils::search(const std::string &text, const std::string &query,
+                                   bool caseSensitive) {
     std::vector<int> result;
-    const auto matches =
-        findByteMatches(text, query, caseSensitive);
+    const auto matches = findByteMatches(text, query, caseSensitive);
 
+    std::size_t i = 0;
+    int offset = 0;
     for (std::size_t bytePosition : matches) {
-        result.push_back(byteOffsetToUtf16(text, bytePosition));
+        while (i < bytePosition) {
+            offset += utf16CharacterLength(text, i);
+            i += utf8CharacterLength(text, i);
+        }
+        result.push_back(offset);
     }
 
     return result;
 }
 
-std::string TextUtils::replace(
-    const std::string& text,
-    const std::string& oldText,
-    const std::string& newText,
-    bool replaceAll,
-    bool caseSensitive
-) {
+std::string TextUtils::replace(const std::string &text, const std::string &oldText,
+                               const std::string &newText, bool replaceAll, bool caseSensitive) {
     if (oldText.empty()) {
         return text;
     }
 
-    const auto matches =
-        findByteMatches(text, oldText, caseSensitive);
+    const auto matches = findByteMatches(text, oldText, caseSensitive);
 
     if (matches.empty()) {
         return text;
@@ -190,7 +149,7 @@ std::string TextUtils::replace(
     return result;
 }
 
-int TextUtils::countWords(const std::string& text) {
+int TextUtils::countWords(const std::string &text) {
     int count = 0;
     bool insideWord = false;
 
@@ -206,7 +165,7 @@ int TextUtils::countWords(const std::string& text) {
     return count;
 }
 
-int TextUtils::countCharacters(const std::string& text) {
+int TextUtils::countCharacters(const std::string &text) {
     int count = 0;
 
     for (std::size_t i = 0; i < text.size();) {
@@ -217,35 +176,19 @@ int TextUtils::countCharacters(const std::string& text) {
     return count;
 }
 
-int TextUtils::countLines(const std::string& text) {
+int TextUtils::countLines(const std::string &text) {
     if (text.empty()) {
         return 0;
     }
 
-    int lineBreaks = 0;
-
-    for (std::size_t i = 0; i < text.size(); ++i) {
-        if (text[i] == '\r') {
-            ++lineBreaks;
-
-            if (i + 1 < text.size() && text[i + 1] == '\n') {
-                ++i;
-            }
-        } else if (text[i] == '\n') {
-            ++lineBreaks;
-        }
-    }
-
-    const char last = text.back();
-
-    if (last != '\n' && last != '\r') {
-        return lineBreaks + 1;
-    }
-
-    return lineBreaks;
+    int lines = 1;
+    for (char c : text)
+        if (c == '\n')
+            ++lines;
+    return lines;
 }
 
-int TextUtils::countSpaces(const std::string& text) {
+int TextUtils::countSpaces(const std::string &text) {
     int count = 0;
 
     for (char c : text) {
@@ -257,7 +200,7 @@ int TextUtils::countSpaces(const std::string& text) {
     return count;
 }
 
-HashTable TextUtils::wordFrequency(const std::string& text) {
+HashTable TextUtils::wordFrequency(const std::string &text) {
     HashTable table;
     std::string word;
 

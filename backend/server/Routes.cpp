@@ -1,9 +1,14 @@
+#include "controllers/EditorController.h"
 #include "httplib.h"
-#include "json.hpp"
-void registerRoutes(httplib::Server& server) {
-    server.Get("/api/health", [](const httplib::Request&, httplib::Response& res) {
-        nlohmann::json body = {{"success",true},{"message","Server is running"}};
-        res.set_content(body.dump(),"application/json");
-    });
-    // Hazem: register the other 13 routes after agreeing on Editor methods.
+void registerRoutes(httplib::Server &server) {
+    auto handler = [](std::string op) {
+        return [op](const httplib::Request &req, httplib::Response &res) {
+            EditorController::handle(op, req, res);
+        };
+    };
+    for (std::string op : {"health", "text", "stats", "frequency", "files"})
+        server.Get("/api/" + op, handler(op));
+    for (std::string op :
+         {"new", "insert", "delete", "undo", "redo", "search", "replace", "save", "open"})
+        server.Post("/api/" + op, handler(op));
 }

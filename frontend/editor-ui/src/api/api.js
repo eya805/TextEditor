@@ -74,14 +74,14 @@ export async function createNewFile() {
 
 // Post request for file insert 
 
-export async function insertFileContent({ position, text, deleteleangth }) {
+export async function insertFileContent({ position, text, deleteLength }) {
     try {
         const response = await fetch('/api/insert', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ position, text, deleteleangth }),
+            body: JSON.stringify({ position, text, deleteLength }),
         });
 
         if (!response.ok) {
@@ -97,14 +97,14 @@ export async function insertFileContent({ position, text, deleteleangth }) {
 
 // Post request for file delete
 
-export async function deleteFileContent({ position, leangth }) {
+export async function deleteFileContent({ position, length }) {
     try {
         const response = await fetch('/api/delete', {
             method: 'POST',
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ position, leangth }),
+            body: JSON.stringify({ position, length }),
         });
 
         if (!response.ok) {
@@ -148,6 +148,7 @@ export async function undoFileContent() {
     try {
         const response = await fetch('/api/undo', {
             method: "POST",
+            body: JSON.stringify({}),
             headers: {
                 'Content-Type': 'application/json',
             },
@@ -169,6 +170,7 @@ export async function redoFileContent() {
     try {
         const response = await fetch('/api/redo', {
             method: "POST",
+            body: JSON.stringify({}),
             headers: {
                 'Content-Type': 'application/json',
             },
@@ -188,14 +190,14 @@ export async function redoFileContent() {
 
 // post for searching text in file
 
-export async function searchInFile({ querty , caseSensitive }) {
+export async function searchInFile({ query , caseSensitive }) {
     try {
         const response = await fetch('/api/search', {
             method: "POST",
             headers: {
                 'Content-Type': 'application/json',
             },
-            body: JSON.stringify({ querty , caseSensitive }),
+            body: JSON.stringify({ query , caseSensitive }),
         });
 
         if (!response.ok) {
@@ -231,4 +233,18 @@ export async function openFile({ filename }) {
     }
 };  
 
-    
+async function analysisRequest(path, body) {
+    const options = body === undefined ? {} : {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+    };
+    const response = await fetch('/api/' + path, options);
+    const data = await response.json();
+    if (!response.ok) throw new Error(data.message);
+    return data;
+}
+
+export const fetchStats = () => analysisRequest('stats');
+export const fetchFrequency = () => analysisRequest('frequency');
+export const replaceText = (body) => analysisRequest('replace', body);

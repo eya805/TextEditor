@@ -1,8 +1,35 @@
-# Text Editor | نقطة البداية
+# Text Editor
 
 ![Architecture](docs/architecture.png)
 
-ده هيكل بداية لمشروع هياكل البيانات. فيه واجهة تجريبية وزر اختبار اتصال ومسار health فقط، وعقود الدوال والاختبارات الأولية. باقي المسارات والخوارزميات مطلوب من الفريق تنفيذها.
+## تشغيل نسخة التكامل
+
+الفرع ده فيه سيرفر C++17 بيدعم 14 مسار وقائمة مزدوجة وسجل تراجع وإعادة وتحليل نص. المكتبات موجودة في backend/vendor. استخدم CMake ومترجم 64 بت. على Windows 10 أو أحدث مع Visual Studio Build Tools تقدر تشغل run-windows.bat. للتجربة والاختبارات من جذر المشروع استخدم
+
+```sh
+cmake -S . -B build
+cmake --build build --config Debug
+ctest --test-dir build -C Debug --output-on-failure
+```
+
+شغّل `./build/server` على Linux أو `.\build\Debug\server.exe` مع Visual Studio. جرّب http://127.0.0.1:8080/api/health . اختبار API التلقائي محتاج Python 3.9 أو أحدث وبيشغّل سيرفر منفصل في مجلد مؤقت.
+
+في تيرمنال تاني شغّل الواجهة باستخدام Node.js 22.12 أو أحدث من جذر المشروع
+
+```sh
+cd frontend/editor-ui
+npm ci
+npm run dev
+```
+
+Vite بيوجه /api للسيرفر المحلي. دوال الاتصال في src/api/api.js، ومحرر Tiptap الحالي بيحفظ المسودة محليًا في المتصفح. ربط كل أزرار التحرير بالسيرفر لسه محتاج شغل في مكونات الواجهة.
+
+السيرفر مخصص لمستخدم محلي ومستند واحد. حد النص 1 MiB. مجلد الحفظ backend/documents محتاج نظام ملفات يدعم hard links زي NTFS. السجل والتعديلات غير المحفوظة في الذاكرة فقط.
+
+[شرح هياكل البيانات](docs/Discussion-AR.md) · [دليل API](docs/Text-Editor-API.md) · [Postman](docs/Text-Editor.postman_collection.json)
+
+<details>
+<summary>خطة الفريق الأصلية عند بداية المشروع</summary>
 
 ## أول يوم
 
@@ -98,3 +125,5 @@ g++ -std=c++17 backend/tests/ziad.cpp backend/core/analysis/TextUtils.cpp backen
 4. حفظ ملف وفتحه في مستند جديد، ثم تجربة مجموعة Postman كاملة على مجلد تجريبي.
 
 [تفاصيل الأدوار](docs/Text-Editor-Team.pdf) · [عقد الطلبات والردود](docs/Text-Editor-API.md) · [OpenAPI](docs/Text-Editor.openapi.yaml) · [Postman](docs/Text-Editor.postman_collection.json)
+
+</details>

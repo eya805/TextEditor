@@ -1,4 +1,4 @@
-حازم يضيف الملفين محليًا قبل بناء السيرفر. اختاروا إصدارًا متوافقًا مع بيئة التيم وسجّلوا رقمه هنا بعد الاختبار.
+Bundled single headers under MIT licenses
 
-- [httplib.h](https://github.com/yhirose/cpp-httplib/blob/master/httplib.h)
-- [json.hpp](https://github.com/nlohmann/json/blob/develop/single_include/nlohmann/json.hpp)
+- [cpp-httplib v0.28.0](https://github.com/yhirose/cpp-httplib/tree/v0.28.0)
+- [nlohmann/json v3.12.0](https://github.com/nlohmann/json/tree/v3.12.0)

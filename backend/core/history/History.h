@@ -1,6 +1,6 @@
 #pragma once
-#include <string>
 #include "Stack.h"
+#include <string>
 struct Action {
     int position;
     std::string oldText;
@@ -8,13 +8,20 @@ struct Action {
 };
 
 class History {
-public:
-    void saveAction(const Action& action);
+  public:
+    const Action &peek(bool redo) const;
+    void transfer(bool redo);
+    void commit(Stack<Action> &pending) {
+        pending.transferTo(undoStack);
+        redoStack.clear();
+    }
+    void saveAction(const Action &action);
     Action undo();
     Action redo();
     bool canUndo() const;
     bool canRedo() const;
     void clear();
-private:
+
+  private:
     Stack<Action> undoStack, redoStack;
 };
