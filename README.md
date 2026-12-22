@@ -30,6 +30,16 @@ Vite بيوجه /api للسيرفر المحلي. شغّل السيرفر وال
 
 [شرح هياكل البيانات](docs/Discussion-AR.md) · [دليل API](docs/Text-Editor-API.md) · [Postman](docs/Text-Editor.postman_collection.json)
 
+## شرح الكود بالعربي
+
+الأدلة بتطابق [نسخة الكود 1d7a366](https://github.com/eya805/TextEditor/tree/1d7a3665b44717fe8e31bd9bba66f4ffe46f779a). اختار اسم الملف من فهرس الصفحة التانية، واضغط على شريط مسار الملف للوصول إلى المصدر على GitHub.
+
+- [أحمد · القائمة المزدوجة واختبار التعديلات](docs/team/01-Ahmed.pdf)
+- [محمود · المكدسان والتراجع والإعادة](docs/team/02-Mahmoud.pdf)
+- [زياد · البحث والإحصاءات وجدول التكرار](docs/team/03-Ziad.pdf)
+- [حازم · السيرفر والملفات واختبارات الربط](docs/team/04-Hazem.pdf)
+- [إسلام · الواجهة والمزامنة وإعدادات التشغيل](docs/team/05-Islam.pdf)
+
 <details>
 <summary>خطة الفريق الأصلية عند بداية المشروع</summary>
 
