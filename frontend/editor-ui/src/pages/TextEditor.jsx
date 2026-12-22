@@ -70,7 +70,7 @@ export function TextEditor({ bgApi }) {
     a.href = URL.createObjectURL(
       new Blob([readDoc(editor.state.doc).text], { type: "text/plain;charset=utf-8" }),
     );
-    a.download = (name.trim() || "Untitled") + ".txt";
+    a.download = (name.trim().replace(/\.txt$/i, "") || "Untitled") + ".txt";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
   }
