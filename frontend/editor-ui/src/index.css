@@ -484,3 +484,21 @@ html {
     padding: 4px;
   }
 }
+#find:popover-open {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  width: min(390px, 96vw);
+}
+#find label { grid-column: 1; }
+#find output { grid-column: 2 / -1; color: var(--accent); }
+#files, #counts { overflow-wrap: anywhere; overflow-y: auto; }
+#files button { padding: 0 6px; height: auto; min-height: 34px; }
+#counts p { padding-block: 3px; }
+.retry { font-size: 12px; color: var(--accent); }
+@media (max-width: 920px) {
+  .status { display: none; }
+  .name { margin-right: auto; min-width: 0; }
+  .save span, .brand, header > i { display: none; }
+  .save { padding: 0 6px; margin: 0; }
+  header > button { min-width: 29px; }
+}

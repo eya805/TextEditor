@@ -1,11 +1,13 @@
+import { readDoc } from "../api/document";
 import { Clock3, Minus, Plus } from "lucide-react";
-export function Footer({ editor, zoom, setZoom }) {
-  const text = editor.getText({ blockSeparator: "\n" });
-  const words = text.match(/\S+/g)?.length || 0;
+export function Footer({ editor, zoom, setZoom, server }) {
+  const text = readDoc(editor.state.doc).text;
+  const words = server.stats?.words ?? (text.match(/\S+/g)?.length || 0);
   return (
     <footer>
       <span>{words} words</span>·
-      <span>{Array.from(text).length} characters</span>
+      <span>{server.stats?.characters ?? Array.from(text).length} characters</span>
+      {server.stats && <span className="time">{server.stats.lines} lines · {server.stats.spaces} spaces</span>}
       <span className="time">
         <Clock3 />
         {Math.ceil(words / 200)} min read
