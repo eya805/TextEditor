@@ -19,7 +19,7 @@ import {
   Minimize2,
 } from "lucide-react";
 
-export function Editor({ editor: e, cover, focus, setFocus }) {
+export function Editor({ editor: e, cover, focus, setFocus, server }) {
   const button = (Icon, label, command, active = false, disabled = false) => (
     <button
       title={label}
@@ -62,8 +62,8 @@ export function Editor({ editor: e, cover, focus, setFocus }) {
   return (
     <>
       <div className="tools glass" role="group" aria-label="Text formatting">
-        {button(Undo2, "Undo", run("undo"), false, !e.can().undo())}
-        {button(Redo2, "Redo", run("redo"), false, !e.can().redo())}
+        {button(Undo2, "Undo", server.online ? () => server.run("undo", {}) : run("undo"), false, server.online ? !server.canUndo : !e.can().undo())}
+        {button(Redo2, "Redo", server.online ? () => server.run("redo", {}) : run("redo"), false, server.online ? !server.canRedo : !e.can().redo())}
         <i />
         <select
           aria-label="Paragraph style"

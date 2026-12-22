@@ -1,5 +1,5 @@
 import {
-  Feather,
+  Feather, Save, FolderOpen, ChartColumn,
   CheckCheck,
   Download,
   Search,
@@ -13,6 +13,7 @@ import {
 } from "lucide-react";
 import { useState, useRef } from "react";
 import { BackgroundPicker } from "../components/BackgroundPicker";
+import { highlight } from "../api/document";
 import { useTheme } from "../hooks/useTheme";
 
 export function Header({
@@ -24,13 +25,24 @@ export function Header({
   cover,
   setCover,
   bgApi,
-  reset,
+  reset, server, saveFile,
 }) {
   const { theme, setTheme, themes } = useTheme("light");
   const [query, change] = useState("");
+  const [replacement, setReplacement] = useState("");
+  const [sensitive, setSensitive] = useState(false);
+  const [notice, setNotice] = useState("");
+  const [files, setFiles] = useState([]);
+  const [words, setWords] = useState([]);
   const search = useRef(null);
   function find(back) {
     if (!query) return;
+    if (server.online) {
+      return server.run("search", { query, caseSensitive: sensitive }, ({ positions }) => {
+        setNotice(positions.length + " matches");
+        highlight(editor, positions, query.length, back);
+      });
+    }
     const hits = [];
     editor.state.doc.descendants((node, pos) => {
       if (!node.isTextblock) return;
@@ -54,6 +66,15 @@ export function Header({
       .scrollIntoView()
       .run();
   }
+  function replace(replaceAll) {
+    server.run("replace", { oldText: query, newText: replacement, replaceAll, caseSensitive: sensitive },
+      result => setNotice(result.replacedCount + " replaced"));
+  }
+  function open(filename) {
+    if (!editor.isEmpty && !confirm("Replace this draft with " + filename + "?")) return;
+    document.getElementById("files").hidePopover();
+    server.run("open", { filename });
+  }
   return (
     <header>
       <div className="brand">
@@ -73,12 +94,28 @@ export function Header({
       <span className="status" role="status">
         {saved ? (
           <>
-            <CheckCheck /> Saved locally
+            <CheckCheck /> {server.online ? server.label : "Local draft"}
           </>
         ) : (
           "Unsaved"
         )}
       </span>
+      {!server.online && <button className="retry" onClick={server.retry}>{server.label}</button>}
+      {server.online && <>
+        <button title="Open file" aria-label="Open file" popoverTarget="files"
+          onClick={() => server.run("files", undefined, r => setFiles(r.files))}><FolderOpen /></button>
+        <button title="Save TXT to server (Ctrl+S)" aria-label="Save file" onClick={saveFile}><Save /></button>
+        <button title="Word frequency" aria-label="Word frequency" popoverTarget="counts"
+          onClick={() => server.run("frequency", undefined, r => setWords(Object.entries(r.frequency).sort((a,b) => b[1]-a[1])))}><ChartColumn /></button>
+        <div id="files" popover="auto">
+          <strong>Open a text file</strong>
+          {files.length ? files.map(f => <button key={f} onClick={() => open(f)}>{f}</button>) : <p>No saved files yet.</p>}
+        </div>
+        <div id="counts" popover="auto">
+          <strong>Word frequency</strong>
+          {words.length ? words.map(([w,n]) => <p key={w}><b>{n}</b> · {w}</p>) : <p>Start writing to count words.</p>}
+        </div>
+      </>}
       <button
         title="New document"
         aria-label="New document"
@@ -96,7 +133,7 @@ export function Header({
         aria-label="Export TXT"
         className="save"
         onClick={download}
-        title="Download plain text (Ctrl+S)"
+        title="Download plain text"
       >
         <Download />
         <span>Export TXT</span>
@@ -114,7 +151,7 @@ export function Header({
           placeholder="Find in document"
           aria-label="Find in document"
           value={query}
-          onChange={(ev) => change(ev.target.value)}
+          onChange={(ev) => { change(ev.target.value); setNotice(""); }}
           onKeyDown={(ev) => {
             if (ev.key === "Enter") find(ev.shiftKey);
             if (ev.key === "Escape") search.current.hidePopover();
@@ -129,6 +166,14 @@ export function Header({
         <button aria-label="Close search" popoverTarget="find">
           <X />
         </button>
+        {server.online && <>
+          <input aria-label="Replace with" placeholder="Replace with" value={replacement}
+            onChange={ev => setReplacement(ev.target.value)} />
+          <button disabled={!query} onClick={() => replace(false)}>First</button>
+          <button disabled={!query} onClick={() => replace(true)}>All</button>
+          <label><input type="checkbox" checked={sensitive} onChange={ev => setSensitive(ev.target.checked)} /> Match case</label>
+          <output>{notice}</output>
+        </>}
       </div>
       <div id="settings" popover="auto">
         <label>

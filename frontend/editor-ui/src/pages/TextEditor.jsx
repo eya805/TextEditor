@@ -1,28 +1,22 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import { useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import Highlight from "@tiptap/extension-highlight";
 import TextAlign from "@tiptap/extension-text-align";
+import { useServer } from "../hooks/useServer";
+import { readDoc } from "../api/document";
 import { Header } from "../layout/Header";
 import { Editor } from "../layout/Editor";
 import { Footer } from "../layout/Footer";
 
 const key = "quill.draft.v1";
-const sample = {
-  name: "Kyoto Journal",
-  cover: true,
-  content: `<h1>A quiet morning in Kyoto</h1>
-<p>The city was still asleep when I stepped outside. A thin veil of mist hung over the hills, and the first light of day turned the rooftops a soft shade of gold.</p>
-<p>I followed the narrow path along the <strong>Kamo River</strong>, past shuttered tea houses and a lone fisherman casting his line. For once, I had <mark>nowhere to be</mark> and no reason to hurry.</p>
-<h2>Things I want to remember</h2>
-<ul><li>The sound of bicycle bells drifting across the water</li><li>Warm matcha in a small ceramic cup</li><li>The scent of cedar after last night’s rain</li></ul>
-<blockquote>The best part of the day was the hour I hadn’t planned.</blockquote>`,
-};
 function initial() {
+  const empty = { name: "Untitled", cover: false, content: "", exists: false };
   try {
-    return JSON.parse(localStorage.getItem(key)) || sample;
+    const draft = JSON.parse(localStorage.getItem(key));
+    return draft ? { ...draft, exists: true } : empty;
   } catch {
-    return sample;
+    return empty;
   }
 }
 export function TextEditor({ bgApi }) {
@@ -49,6 +43,9 @@ export function TextEditor({ bgApi }) {
     },
     shouldRerenderOnTransaction: true,
   });
+  const [version, bump] = useState(0);
+  const persist = useCallback(() => bump(n => n + 1), []);
+  const server = useServer(editor, draft, setName, setCover, persist);
   useEffect(() => {
     if (!editor) return;
     function save() {
@@ -67,15 +64,21 @@ export function TextEditor({ bgApi }) {
     return () => {
       editor.off("update", save);
     };
-  }, [editor, name, cover]);
+  }, [editor, name, cover, version]);
   function download() {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(
-      new Blob([editor.getText()], { type: "text/plain;charset=utf-8" }),
+      new Blob([readDoc(editor.state.doc).text], { type: "text/plain;charset=utf-8" }),
     );
-    a.download = (name.trim() || "Untitled") + ".txt";
+    a.download = (name.trim().replace(/\.txt$/i, "") || "Untitled") + ".txt";
     a.click();
     setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  }
+  function saveFile() {
+    if (!server.online) return download();
+    const proposed = name.trim().replace(/\.txt$/i, "").replace(/\s+/g, "_");
+    const filename = prompt("Save plain text as (letters, digits, _ or -)", proposed + ".txt")?.trim();
+    if (filename) server.run("save", { filename, overwrite: false });
   }
   function reset(fresh) {
     if (
@@ -85,6 +88,7 @@ export function TextEditor({ bgApi }) {
       )
     )
       return;
+    if (fresh && server.online) return server.run("new", {});
     editor.commands.clearContent();
     if (fresh) {
       editor.commands.setParagraph();
@@ -98,14 +102,22 @@ export function TextEditor({ bgApi }) {
     <div
       className={focus ? "focused" : ""}
       style={{ "--zoom": zoom / 100 }}
-      onKeyDown={(ev) => {
+      onKeyDownCapture={(ev) => {
+        const mod = ev.ctrlKey || ev.metaKey;
+        const k = ev.key.toLowerCase();
+        if (mod && server.online && editor.isFocused && ["z","y"].includes(k)) {
+          ev.preventDefault();
+          ev.stopPropagation();
+          const redo = k === "y" || ev.shiftKey;
+          if (redo ? server.canRedo : server.canUndo) server.run(redo ? "redo" : "undo", {});
+        }
         if (ev.key === "Escape") {
           setFocus(false);
           document.querySelector("#find")?.hidePopover();
         }
         if ((ev.ctrlKey || ev.metaKey) && ev.key.toLowerCase() === "s") {
           ev.preventDefault();
-          download();
+          saveFile();
         }
       }}
     >
@@ -115,7 +127,7 @@ export function TextEditor({ bgApi }) {
           name,
           setName,
           saved,
-          download,
+          download, server, saveFile,
           cover,
           setCover,
           bgApi,
@@ -123,9 +135,9 @@ export function TextEditor({ bgApi }) {
         }}
       />
       <main>
-        <Editor {...{ editor, cover, focus, setFocus }} />
+        <Editor {...{ editor, cover, focus, setFocus, server }} />
       </main>
-      <Footer {...{ editor, zoom, setZoom }} />
+      <Footer {...{ editor, zoom, setZoom, server }} />
     </div>
   );
 }
